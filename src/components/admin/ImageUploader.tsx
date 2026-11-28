@@ -31,6 +31,15 @@ async function cropToSquare(src: string, pixels: Area): Promise<File> {
   });
 }
 
+// iPhone photos: browsers outside Safari cannot display HEIC, so convert to JPEG before preview/upload.
+const isHeicFile = (f: File) => /\.(heic|heif)$/i.test(f.name) || /^image\/hei[cf]/i.test(f.type);
+async function toJpegIfHeic(file: File): Promise<File> {
+  if (!isHeicFile(file)) return file;
+  const { heicTo } = await import("heic-to/next");
+  const blob = await heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
+  return new File([blob], file.name.replace(/\.(heic|heif)$/i, "") + ".jpg", { type: "image/jpeg" });
+}
+
 async function uploadFile(file: File): Promise<string> {
   const supabase = createClient();
   const ext = file.name.split(".").pop() ?? "jpg";
@@ -69,7 +78,8 @@ export default function ImageUploader({
 
   async function addFiles(files: FileList | null) {
     if (!files) return;
-    const fileArray = Array.from(files);
+    // A failed conversion falls through as the original file so the upload error shows on its tile.
+    const fileArray = await Promise.all(Array.from(files).map(f => toJpegIfHeic(f).catch(() => f)));
     const newEntries: ImageEntry[] = fileArray.map(file => ({
       id: crypto.randomUUID(),
       preview: URL.createObjectURL(file),
@@ -175,11 +185,11 @@ export default function ImageUploader({
         className={`block border-2 border-dashed rounded-md p-8 text-center cursor-pointer transition-colors duration-admin-fast ${
           zoneActive ? "border-ink-3" : "border-line hover:border-ink-3"
         } ${entries.length ? "mb-4" : ""}`}>
-        <input type="file" multiple accept="image/*,.jpg,.jpeg,.png,.webp" className="hidden"
+        <input type="file" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" className="hidden"
           onChange={e => addFiles(e.target.files)} />
         <Upload className="w-8 h-8 mx-auto mb-2 text-ink-3" />
         <p className="text-admin text-ink-3">Drag images here or click to browse</p>
-        <p className="text-admin-micro text-ink-3 mt-1">JPG or PNG · up to 5MB each</p>
+        <p className="text-admin-micro text-ink-3 mt-1">JPG, PNG or HEIC · up to 5MB each</p>
       </label>
 
       {/* Thumbnails grid */}
