@@ -31,13 +31,30 @@ async function cropToSquare(src: string, pixels: Area): Promise<File> {
   });
 }
 
-// iPhone photos: browsers outside Safari cannot display HEIC, so convert to JPEG before preview/upload.
+// Every photo is served many times from Supabase (egress quota), so shrink once here.
+const MAX_SIDE = 1600;
+const SMALL_ENOUGH = 500 * 1024;
 const isHeicFile = (f: File) => /\.(heic|heif)$/i.test(f.name) || /^image\/hei[cf]/i.test(f.type);
-async function toJpegIfHeic(file: File): Promise<File> {
-  if (!isHeicFile(file)) return file;
-  const { heicTo } = await import("heic-to/next");
-  const blob = await heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
-  return new File([blob], file.name.replace(/\.(heic|heif)$/i, "") + ".jpg", { type: "image/jpeg" });
+
+// Converts HEIC (not viewable outside Safari) and downsizes big photos to a ≤1600px JPEG.
+async function prepareImage(file: File): Promise<File> {
+  const heic = isHeicFile(file);
+  if (!heic && (file.size <= SMALL_ENOUGH || file.type === "image/gif")) return file;
+  const bitmap = heic
+    ? await (await import("heic-to/next")).heicTo({ blob: file, type: "bitmap" })
+    : await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff"; // JPEG has no transparency
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, "image/jpeg", 0.85));
+  if (!blob) throw new Error("Could not process image");
+  return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
 async function uploadFile(file: File): Promise<string> {
@@ -46,7 +63,8 @@ async function uploadFile(file: File): Promise<string> {
   const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { data, error } = await supabase.storage
     .from("product-images")
-    .upload(path, file, { contentType: file.type });
+    // Paths are unique per upload and never overwritten, so browsers can cache for a year.
+    .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
   if (error) throw new Error(error.message);
   const { data: { publicUrl } } = supabase.storage.from("product-images").getPublicUrl(data.path);
   return publicUrl;
@@ -79,7 +97,7 @@ export default function ImageUploader({
   async function addFiles(files: FileList | null) {
     if (!files) return;
     // A failed conversion falls through as the original file so the upload error shows on its tile.
-    const fileArray = await Promise.all(Array.from(files).map(f => toJpegIfHeic(f).catch(() => f)));
+    const fileArray = await Promise.all(Array.from(files).map(f => prepareImage(f).catch(() => f)));
     const newEntries: ImageEntry[] = fileArray.map(file => ({
       id: crypto.randomUUID(),
       preview: URL.createObjectURL(file),

@@ -56,6 +56,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   images: {
+    // Product image URLs are unique per upload, so a long cache is safe and saves Supabase egress.
+    minimumCacheTTL: 2592000, // 30 days
     remotePatterns: [
       {
         protocol: "https",
