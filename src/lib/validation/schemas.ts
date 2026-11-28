@@ -154,6 +154,11 @@ export const productImportSchema = z.object({
           brand: z.string().trim().min(1, "Missing brand").max(100),
           price: priceSchema.positive("Price must be greater than 0"),
           cost: priceSchema.nullable(),
+          srp: priceSchema.nullable().optional(),
+          category: z.enum(["sneakers", "apparel", "bags", "accessories"]).optional(),
+          status: z.enum(["on-hand", "pre-order"]).optional(),
+          colorway: z.string().trim().max(200).nullable().optional(),
+          description: z.string().trim().max(5000).nullable().optional(),
         }),
         z.object({
           ...productImportBase,

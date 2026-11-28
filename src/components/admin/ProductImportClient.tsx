@@ -128,6 +128,8 @@ export default function ProductImportClient({ existing }: { existing: Existing[]
       : {
           key: r.g.key, mode: "create" as const, name: r.g.name, sku: r.g.sku, gender: r.g.gender,
           brand: r.brand, price: r.price!, cost: r.g.cost, sizes: r.g.sizes,
+          srp: r.g.srp, category: r.g.category, status: r.g.status,
+          colorway: r.g.colorway, description: r.g.description,
         });
 
     const total: Report = { created: 0, updated: 0, skipped: [], errors: [] };
@@ -282,6 +284,9 @@ export default function ProductImportClient({ existing }: { existing: Existing[]
                     <tr key={g.key} className={`align-top ${r.action === "skip" ? "opacity-60" : ""}`}>
                       <td className="px-4 py-3 max-w-[260px]">
                         <p className="text-admin-sm font-semibold text-ink">{g.name}</p>
+                        <p className="text-admin-micro text-ink-3 capitalize">
+                          {g.category} · {g.status === "pre-order" ? "Pre-order" : "On hand"}{g.colorway ? ` · ${g.colorway}` : ""}{g.srp !== null ? ` · SRP ₱${g.srp.toLocaleString()}` : ""}
+                        </p>
                         <p className="text-admin-micro text-ink-3">{g.sku ?? "No SKU"} · {g.gender} · rows {g.rows[0]}{g.rows.length > 1 ? `–${g.rows[g.rows.length - 1]}` : ""}</p>
                         {r.problems.map(p => <p key={p} className="text-admin-micro text-state-error mt-1">{p}</p>)}
                         {r.warnings.map(w => <p key={w} className="text-admin-micro text-state-preorder mt-1">{w}</p>)}
