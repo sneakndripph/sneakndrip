@@ -64,13 +64,9 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Status pill — top left */}
         <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
-          {soldOut ? null : isPreOrder ? (
+          {!soldOut && isPreOrder && (
             <span className="bg-paper border border-line text-state-preorder text-eyebrow px-2 py-0.5 rounded-sm">
               Pre-order
-            </span>
-          ) : (
-            <span className="bg-paper border border-line text-state-onhand text-eyebrow px-2 py-0.5 rounded-sm">
-              On hand
             </span>
           )}
           {/* Sale sits under the status pill so the top-right corner stays free for the deal sash */}

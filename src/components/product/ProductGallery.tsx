@@ -28,13 +28,11 @@ function Placeholder({ brand, size = "text-[8rem]" }: { brand: string; size?: st
 function StatusBadges({ isPreOrder, onSale }: { isPreOrder: boolean; onSale: boolean }) {
   return (
     <>
-      <div className="absolute top-3 left-3 z-10">
-        {isPreOrder ? (
+      {isPreOrder && (
+        <div className="absolute top-3 left-3 z-10">
           <span className="bg-paper border border-line text-state-preorder text-eyebrow px-2 py-0.5 rounded-sm">Pre-order</span>
-        ) : (
-          <span className="bg-paper border border-line text-state-onhand text-eyebrow px-2 py-0.5 rounded-sm">On hand</span>
-        )}
-      </div>
+        </div>
+      )}
       {onSale && (
         <div className="absolute top-3 right-3 z-10">
           <span className="bg-paper border border-line text-state-error text-eyebrow px-2 py-0.5 rounded-sm">Below SRP</span>
