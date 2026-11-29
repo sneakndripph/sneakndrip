@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import { isStorageImage } from "@/lib/utils";
 import { X, Check } from "lucide-react";
 
 type Review = {
@@ -97,8 +99,8 @@ export default function HomeReviews({
               </p>
               {selected.image_url && (
                 <div className="mb-6 rounded-md overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={selected.image_url} alt="Review photo" className="w-full object-contain" style={{ maxHeight: 280 }} />
+                  <Image src={selected.image_url} alt="Review photo" width={800} height={800} sizes="(min-width: 640px) 512px, 100vw"
+                    unoptimized={!isStorageImage(selected.image_url)} className="w-full h-auto object-contain" style={{ maxHeight: 280 }} />
                 </div>
               )}
               <div className="flex items-center justify-between pt-4 border-t border-line">

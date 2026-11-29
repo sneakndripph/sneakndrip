@@ -23,3 +23,7 @@ export function etaError(start: string, end: string): string {
   if (end && end < new Date().toLocaleDateString("en-CA")) return "ETA end is in the past, so this pre-order would show as Sold Out. Pick a future date.";
   return "";
 }
+
+// next/image can only optimize hosts allowed in next.config (Supabase storage); others render as-is via `unoptimized`.
+export const isStorageImage = (url: string) =>
+  /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url);

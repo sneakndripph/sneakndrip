@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -408,8 +409,7 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                 <td className="px-4 py-3">
                   <div className="w-10 h-10 rounded-md overflow-hidden bg-paper-2 border border-line shrink-0">
                     {Array.isArray(p.images) && p.images[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.images[0]} alt="" className="w-full h-full object-cover" />
+                      <Image src={p.images[0]} alt="" width={48} height={48} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-ink-3">
                         <Package className="w-4 h-4" />
@@ -497,8 +497,7 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                 onClick={() => router.push(`/admin/products/${p.id}`)}>
                 <div className="w-12 h-12 rounded-md overflow-hidden bg-paper-2 border border-line shrink-0">
                   {Array.isArray(p.images) && p.images[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.images[0]} alt="" className="w-full h-full object-cover" />
+                    <Image src={p.images[0]} alt="" width={48} height={48} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-ink-3">
                       <Package className="w-4 h-4" />

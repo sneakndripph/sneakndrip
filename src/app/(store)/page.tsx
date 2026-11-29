@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { isStorageImage } from "@/lib/utils";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import HomeClient from "@/components/home/HomeClient";
@@ -195,8 +197,8 @@ export default async function HomePage() {
             <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:items-center">
               <div className="relative aspect-[4/5] bg-paper-3 rounded-md overflow-hidden order-2 lg:order-1">
                 {buyingFloor.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- admin-supplied URL from any host
-                  <img src={buyingFloor.imageUrl} alt={buyingFloor.eyebrow} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+                  <Image src={buyingFloor.imageUrl} alt={buyingFloor.eyebrow} fill sizes="(min-width: 1024px) 40vw, 100vw"
+                    unoptimized={!isStorageImage(buyingFloor.imageUrl)} className="object-cover" />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-ink-3 text-eyebrow">
                     {buyingFloor.imagePlaceholder}
