@@ -86,7 +86,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [drawerOpen]);
 
   const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  useEffect(() => { pathnameRef.current = pathname; }, [pathname]);
 
   const checkStillAdmin = useCallback(async () => {
     if (pathnameRef.current === "/admin/login") return;

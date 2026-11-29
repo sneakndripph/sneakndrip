@@ -156,7 +156,7 @@ export default function CheckoutPage() {
   const totalDueNow = subNow + shipping - discount;
 
   useEffect(() => {
-    if (hasPreOrder && paymentMethod === "cod") setPaymentMethod("gcash");
+    if (hasPreOrder && paymentMethod === "cod") queueMicrotask(() => setPaymentMethod("gcash"));
   }, [hasPreOrder, paymentMethod]);
 
   useEffect(() => {

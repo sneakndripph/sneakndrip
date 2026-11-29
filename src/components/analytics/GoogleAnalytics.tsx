@@ -61,7 +61,7 @@ export default function GoogleAnalytics() {
   const [analyticsEnabled, setAnalyticsEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setAnalyticsEnabled(getConsent()?.analytics === true);
+    queueMicrotask(() => setAnalyticsEnabled(getConsent()?.analytics === true));
 
     function onConsentChange(e: Event) {
       const state = (e as CustomEvent<ConsentState>).detail;

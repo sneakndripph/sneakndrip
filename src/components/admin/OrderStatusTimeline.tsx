@@ -92,8 +92,7 @@ export default function OrderStatusTimeline({
 
   useEffect(() => {
     let cancelled = false;
-    setEntries(null);
-    setError(false);
+    queueMicrotask(() => { setEntries(null); setError(false); });
     fetch(`/api/admin/orders/${orderId}/history`)
       .then(res => { if (!res.ok) throw new Error("Failed to load"); return res.json(); })
       .then((data: ActivityEntry[]) => { if (!cancelled) setEntries(data); })

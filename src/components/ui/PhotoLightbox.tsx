@@ -20,6 +20,7 @@ export default function PhotoLightbox({
   const [origin, setOrigin] = useState("center center");
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   function reset() {
     setZoomed(false);
@@ -48,6 +49,7 @@ export default function PhotoLightbox({
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!zoomed) return;
     dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
+    setDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   }
 
@@ -60,6 +62,7 @@ export default function PhotoLightbox({
 
   function handlePointerUp() {
     dragRef.current = null;
+    setDragging(false);
   }
 
   return (
@@ -100,7 +103,7 @@ export default function PhotoLightbox({
                 style={{
                   transform: zoomed ? `scale(2) translate(${pan.x / 2}px, ${pan.y / 2}px)` : "scale(1)",
                   transformOrigin: origin,
-                  transition: dragRef.current ? "none" : "transform 200ms",
+                  transition: dragging ? "none" : "transform 200ms",
                 }}
                 sizes="(max-width: 768px) 100vw, 896px"
               />

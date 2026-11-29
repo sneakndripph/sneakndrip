@@ -68,7 +68,7 @@ export default function ShopClient({
     });
   }, [initialFilter]);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => { queueMicrotask(() => setMounted(true)); }, []);
 
   useEffect(() => { queueMicrotask(() => setSearch(initialSearch)); }, [initialSearch]);
 

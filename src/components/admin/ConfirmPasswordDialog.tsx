@@ -49,8 +49,7 @@ export default function ConfirmPasswordDialog({
 
   useEffect(() => {
     if (!open) return;
-    setPassword("");
-    setError("");
+    queueMicrotask(() => { setPassword(""); setError(""); });
     const t = setTimeout(() => inputRef.current?.focus(), 20);
     return () => clearTimeout(t);
   }, [open]);

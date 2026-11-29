@@ -9,7 +9,7 @@ export default function CookieBanner() {
 
   useEffect(() => {
     try {
-      if (!getConsent()) setVisible(true);
+      if (!getConsent()) queueMicrotask(() => setVisible(true));
     } catch {
       /* localStorage unavailable — skip banner */
     }
