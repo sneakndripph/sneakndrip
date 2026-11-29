@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { isStorageImage } from "@/lib/utils";
 import { getSettings } from "@/lib/supabase/products";
 
 export const dynamic = "force-dynamic";
@@ -48,15 +50,14 @@ export default async function AuthenticityPage() {
           <div key={step.n} className="grid sm:grid-cols-[auto_1fr] gap-5 sm:gap-8">
             <span className="text-display-s text-ink-3 font-display font-medium">{step.n}</span>
             <div>
-              <p className="text-body text-ink-2 leading-relaxed mb-4">{step.text}</p>
-              <div className="aspect-video bg-paper-2 border border-line flex items-center justify-center overflow-hidden">
-                {step.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- admin-supplied URL from any host
-                  <img src={step.imageUrl} alt={step.text} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-micro text-ink-3">{step.photo}</span>
-                )}
-              </div>
+              <p className="text-body text-ink-2 leading-relaxed">{step.text}</p>
+              {/* No photo set: show the text only instead of an empty placeholder box */}
+              {step.imageUrl && (
+                <div className="relative aspect-video mt-4 bg-paper-2 border border-line overflow-hidden">
+                  <Image src={step.imageUrl} alt={step.text} fill sizes="(min-width: 768px) 640px, 100vw"
+                    unoptimized={!isStorageImage(step.imageUrl)} className="object-cover" />
+                </div>
+              )}
             </div>
           </div>
         ))}
