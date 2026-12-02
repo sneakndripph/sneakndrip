@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, Filter, Package, BarChart2, RefreshCw, Download, X, Edit2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -552,9 +553,8 @@ export default function AdminInventoryClient({
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-md overflow-hidden bg-paper-2 border border-line shrink-0">
-                              {p.image ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={p.image} alt="" className="w-full h-full object-cover" />
+                              {p.image ? (
+                                <Image src={p.image} alt="" width={40} height={40} className="w-full h-full object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-ink-3">
                                   <Package className="w-4 h-4" />
@@ -610,9 +610,8 @@ export default function AdminInventoryClient({
                     <button key={p.id} onClick={() => openAdjustModal(p)}
                       className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
                       <div className="w-10 h-10 rounded-md overflow-hidden bg-paper-2 border border-line shrink-0">
-                        {p.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={p.image} alt="" className="w-full h-full object-cover" />
+                        {p.image ? (
+                          <Image src={p.image} alt="" width={40} height={40} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-ink-3">
                             <Package className="w-4 h-4" />
