@@ -5,6 +5,7 @@ import { Bell, BellRing, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Product } from "@/lib/types";
 import { isOneSize } from "@/lib/utils";
+import { sizeLabel } from "@/lib/sizes";
 
 export default function ProductSizeSelector({
   product,
@@ -54,42 +55,29 @@ export default function ProductSizeSelector({
           if (outOfStock && !isNotified) { setNotifySize(isNotify ? null : s.size); }
           else if (!outOfStock) { setSelectedSize(s.size); setQuantity(1); setNotifySize(null); }
         }}
-        className={`relative py-3 border rounded-md text-body-sm transition-colors flex flex-col items-center justify-center gap-0.5 ${
+        aria-label={outOfStock ? `${s.size}, sold out` : s.size}
+        className={`relative px-3 py-2.5 border rounded-full text-body-sm whitespace-nowrap transition-colors flex items-center justify-center gap-1.5 ${
           isSelected ? "border-ink bg-ink text-paper"
           : isNotify || isNotified ? "border-ink text-ink"
           : "border-line text-ink hover:border-ink"
-        } ${outOfStock && !isNotified ? "opacity-40 line-through cursor-not-allowed" : ""}`}
+        } ${outOfStock && !isNotified ? "text-ink-3 border-line/60 line-through decoration-ink-3" : ""}`}
       >
-        <span>{s.size.replace("US ", "")}</span>
+        <span>{sizeLabel(s.size, product.brand, product.gender)}</span>
         {outOfStock && (
           isNotified
-            ? <BellRing className="w-2.5 h-2.5" />
-            : <Bell className="w-2.5 h-2.5" />
-        )}
-        {s.stock > 0 && s.stock <= 2 && (
-          <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full text-[8px] font-medium text-paper flex items-center justify-center bg-state-error">{s.stock}</span>
+            ? <BellRing className="w-3 h-3 shrink-0" />
+            : <Bell className="w-3 h-3 shrink-0" />
         )}
       </button>
     );
   }
 
+  // Sizes stay in order; sold-out ones sit in place, struck through (tap for a restock alert).
   function renderGrid() {
-    const inStockSizes = product.sizes.filter(s => s.stock > 0);
-    const soldOutSizes = product.sizes.filter(s => s.stock === 0);
     return (
-      <>
-        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-          {inStockSizes.map(renderSizeButton)}
-        </div>
-        {soldOutSizes.length > 0 && (
-          <div className="mt-4">
-            <p className="text-eyebrow text-ink-3 mb-3">Sold out sizes</p>
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-              {soldOutSizes.map(renderSizeButton)}
-            </div>
-          </div>
-        )}
-      </>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {product.sizes.map(renderSizeButton)}
+      </div>
     );
   }
 
@@ -123,14 +111,9 @@ export default function ProductSizeSelector({
             Watching: {Array.from(notifiedSizes).join(", ")} — we&apos;ll email you when they&apos;re back.
           </p>
         )}
-        <div className="flex items-center justify-between mt-3">
-          <p className="text-micro text-ink-3">Limited stock shown in red.</p>
-          {selectedSize && (() => {
-            const s = product.sizes.find(sz => sz.size === selectedSize);
-            if (!s || s.stock > 5) return null;
-            return <p className="text-micro text-state-error">Max {s.stock} per order</p>;
-          })()}
-        </div>
+        {product.sizes.find(sz => sz.size === selectedSize)?.stock === 1 && (
+          <p className="mt-3 text-micro text-state-error">Max 1 per order</p>
+        )}
       </>
     );
   }

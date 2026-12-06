@@ -9,6 +9,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import { trackAddToCart } from "@/lib/analytics";
 import { DP_RESERVE_FEE, ONE_SIZE } from "@/lib/constants";
 import { now } from "@/lib/utils";
+import { sizeLabel } from "@/lib/sizes";
 import type { Product } from "@/lib/types";
 
 
@@ -129,7 +130,7 @@ export default function ProductCTA({
         </div>
       )}
 
-      {selectedSize && selectedSize !== ONE_SIZE && <p className="text-micro text-ink-3 mb-4">Size {selectedSize} selected</p>}
+      {selectedSize && selectedSize !== ONE_SIZE && <p className="text-micro text-ink-3 mb-4">Size {sizeLabel(selectedSize, product.brand, product.gender)} selected</p>}
 
       {/* Quantity */}
       <div className="flex items-center gap-3 mb-5">

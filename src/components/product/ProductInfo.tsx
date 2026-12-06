@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Star, Clock } from "lucide-react";
 import { now } from "@/lib/utils";
+import { genderLabel } from "@/lib/sizes";
 import type { Product, Review } from "@/lib/types";
 
 function formatETA(start: string, end?: string) {
@@ -46,6 +47,7 @@ export default function ProductInfo({
         <Link href="/shop" className="hover:text-ink transition-colors">Shop</Link>
         <span>/</span>
         <Link href={`/shop?brand=${encodeURIComponent(product.brand)}`} className="truncate text-ink hover:underline">{product.brand}</Link>
+        {genderLabel(product.gender) && <><span>·</span><span className="text-ink shrink-0">{genderLabel(product.gender)}</span></>}
       </nav>
 
       <h1 className="text-display-s lg:text-display text-ink font-display font-medium leading-tight tracking-[-0.02em]">
