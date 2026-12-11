@@ -6,14 +6,46 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCartStore } from "@/store/cartStore";
 import SearchAutocomplete from "@/components/search/SearchAutocomplete";
 import { ShoppingBag, Search, User, Menu, X, Bell, Heart } from "lucide-react";
+import { CATEGORIES } from "@/lib/constants";
+import { couponLabel, isDeal } from "@/lib/orders/pricing";
 
-const PRIMARY_LINKS = [
-  { label: "Sneakers",    href: "/shop?category=sneakers" },
-  { label: "Apparel",     href: "/shop?category=apparel" },
-  { label: "Bags",        href: "/shop?category=bags" },
-  { label: "Accessories", href: "/shop?category=accessories" },
-  { label: "New",         href: "/shop?filter=new" },
-  { label: "About", href: "/about" },
+type NavLink = { label: string; href: string };
+type MegaColumn = { title: string; links: NavLink[] };
+type MegaItem = NavLink & { columns?: MegaColumn[] };
+
+const shopUrl = (q: Record<string, string>) => `/shop?${new URLSearchParams(q)}`;
+const TOP_BRANDS = ["Nike", "Jordan", "Adidas", "New Balance", "Converse", "Vans"];
+
+/** Hover panel for Men / Women / Kids: every link keeps the gender filter. */
+function genderColumns(gender: string, label: string): MegaColumn[] {
+  return [
+    { title: "Featured", links: [
+      { label: "New Arrivals", href: shopUrl({ gender, filter: "new" }) },
+      { label: "On Hand", href: shopUrl({ gender, filter: "on-hand" }) },
+      { label: "Pre-Orders", href: shopUrl({ gender, filter: "pre-order" }) },
+      { label: `Shop All ${label}`, href: shopUrl({ gender }) },
+    ] },
+    { title: "Shop by Category", links: CATEGORIES.map(c => ({ label: c.label, href: shopUrl({ gender, category: c.value }) })) },
+    { title: "Brands", links: TOP_BRANDS.map(b => ({ label: b, href: shopUrl({ gender, brand: b }) })) },
+  ];
+}
+
+const PRIMARY_LINKS: MegaItem[] = [
+  { label: "New & Featured", href: "/shop?filter=new", columns: [
+    { title: "Featured", links: [
+      { label: "New Arrivals", href: "/shop?filter=new" },
+      { label: "On Hand", href: "/shop?filter=on-hand" },
+      { label: "Pre-Orders", href: "/shop?filter=pre-order" },
+      { label: "Deals", href: "/shop?category=deals" },
+      { label: "Shop All", href: "/shop" },
+    ] },
+    { title: "Shop by Category", links: CATEGORIES.map(c => ({ label: c.label, href: shopUrl({ category: c.value }) })) },
+    { title: "Brands", links: [...TOP_BRANDS.map(b => ({ label: b, href: shopUrl({ brand: b }) })), { label: "All Brands", href: "/brands" }] },
+  ] },
+  { label: "Men", href: shopUrl({ gender: "Men" }), columns: genderColumns("Men", "Men's") },
+  { label: "Women", href: shopUrl({ gender: "Women" }), columns: genderColumns("Women", "Women's") },
+  { label: "Kids", href: shopUrl({ gender: "Kids" }), columns: genderColumns("Kids", "Kids") },
+  { label: "Sale", href: "/shop?category=deals" },
 ];
 
 const SECONDARY_LINKS = [
@@ -53,6 +85,13 @@ function NotificationList({ notifications }: { notifications: NotifItem[] }) {
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen]     = useState(false);
+  const [mega, setMega]             = useState<string | null>(null); // desktop hover panel
+  const [deals, setDeals]           = useState<NavLink[]>([]);
+  // Sale gets a panel only while a Buy X Take Y / bundle deal is running.
+  const navItems = deals.length
+    ? PRIMARY_LINKS.map(l => l.label === "Sale" ? { ...l, columns: [{ title: "Current Deals", links: [...deals, { label: "Shop all deals", href: "/shop?category=deals" }] }] } : l)
+    : PRIMARY_LINKS;
+  const megaItem = navItems.find(l => l.label === mega && l.columns);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled]     = useState(false);
   const [mounted, setMounted]       = useState(false);
@@ -65,6 +104,15 @@ export default function Navbar() {
   const notifRef       = useRef<HTMLDivElement>(null);
   const drawerRef      = useRef<HTMLDivElement>(null);
   const closeBtnRef    = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    fetch("/api/coupons/active")
+      .then(r => (r.ok ? r.json() : []))
+      .then((rows: (Parameters<typeof couponLabel>[0] & { code: string })[]) => setDeals(
+        rows.filter(isDeal).map(c => ({ label: couponLabel(c), href: shopUrl({ category: "deals", deal: c.code }) })),
+      ))
+      .catch(() => {}); // cosmetic: Sale just stays a plain link
+  }, []);
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
@@ -151,7 +199,11 @@ export default function Navbar() {
   const wordmark = "font-display font-semibold text-[15px] tracking-[-0.01em] text-ink";
 
   return (
-    <header className={`sticky top-0 z-50 bg-paper border-b transition-colors duration-fast ${scrolled ? "border-line-strong" : "border-line"}`}>
+    <header
+      className={`sticky top-0 z-50 bg-paper border-b transition-colors duration-fast ${scrolled ? "border-line-strong" : "border-line"}`}
+      onMouseLeave={() => setMega(null)}
+      onKeyDown={e => { if (e.key === "Escape") setMega(null); }}
+    >
       <div className="max-w-7xl mx-auto px-4 md:px-8 lg:px-12">
         {/* Equal side columns keep the desktop links centered on the page, not between logo and icons. */}
         <div className="grid grid-cols-3 items-center h-14 md:grid-cols-[1fr_auto_1fr] md:h-16">
@@ -178,20 +230,24 @@ export default function Navbar() {
 
           {/* Desktop primary nav — centered */}
           <nav className="hidden md:flex items-center justify-center gap-8" aria-label="Primary">
-            {PRIMARY_LINKS.map(l => (
+            {navItems.map(l => (
               <Link
-                key={l.href}
+                key={l.label}
                 href={l.href}
-                className={`group/link relative text-body-sm text-ink hover:text-ink-3 transition-colors duration-fast ${focusRing}`}
+                onMouseEnter={() => setMega(l.label)}
+                onFocus={() => setMega(l.label)}
+                onClick={() => setMega(null)}
+                aria-expanded={l.columns ? mega === l.label : undefined}
+                className={`group/link relative text-body-sm font-medium text-ink py-5 transition-colors duration-fast ${focusRing}`}
               >
                 {l.label}
-                <span className="absolute left-0 -bottom-1 h-px w-0 bg-line-strong transition-all duration-150 group-hover/link:w-full" />
+                <span className={`absolute left-0 bottom-3.5 h-0.5 bg-ink transition-all duration-150 ${mega === l.label ? "w-full" : "w-0 group-hover/link:w-full"}`} />
               </Link>
             ))}
           </nav>
 
           {/* Right — icons */}
-          <div className="flex items-center justify-end gap-0.5 md:gap-1">
+          <div className="flex items-center justify-end gap-0.5 md:gap-1 -mr-2 md:-mr-3">
             <div className="relative" ref={searchWrapRef}>
               <button
                 onClick={() => setSearchOpen(o => !o)}
@@ -288,6 +344,29 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Desktop mega menu — opens on hover/focus of a top link, closes when the pointer leaves the header */}
+      {megaItem && (
+        <div className="hidden md:block absolute inset-x-0 top-full bg-paper border-b border-line shadow-sm">
+          <div className="max-w-7xl mx-auto px-8 lg:px-12 py-7 flex justify-center gap-16">
+            {megaItem.columns!.map(col => (
+              <div key={col.title} className="w-44">
+                <p className="text-body-sm font-medium text-ink mb-3">{col.title}</p>
+                <ul className="space-y-1.5">
+                  {col.links.map(link => (
+                    <li key={link.label}>
+                      <Link href={link.href} onClick={() => setMega(null)}
+                        className={`text-body-sm text-ink-3 hover:text-ink transition-colors duration-fast ${focusRing}`}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Mobile search overlay */}
       <AnimatePresence>
         {searchOpen && (
@@ -344,9 +423,9 @@ export default function Navbar() {
 
             <div className="flex-1 overflow-y-auto px-6 py-8">
               <div className="flex flex-col gap-1">
-                {PRIMARY_LINKS.map(l => (
+                {navItems.map(l => (
                   <Link
-                    key={l.href}
+                    key={l.label}
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
                     className={`text-display-s font-display text-ink py-2 ${focusRing}`}

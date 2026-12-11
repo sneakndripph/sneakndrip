@@ -37,6 +37,7 @@ export default function ShopClient({
   initialBrand = "",
   initialGender = "",
   initialCategory = "",
+  initialDeal = "",
 }: {
   products: Product[];
   initialSearch?: string;
@@ -45,6 +46,8 @@ export default function ShopClient({
   initialGender?: string;
   /** "" = all categories. The page remounts this component when it changes. */
   initialCategory?: string;
+  /** Deal coupon code: narrows the Deals tab to one deal (from the Sale menu). */
+  initialDeal?: string;
 }) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -96,15 +99,16 @@ export default function ShopClient({
     setSearch(v);
     const params = new URLSearchParams();
     if (initialCategory) params.set("category", initialCategory);
+    if (initialDeal) params.set("deal", initialDeal);
     if (v) params.set("q", v);
     const qs = params.toString();
     router.replace(`/shop${qs ? `?${qs}` : ""}`, { scroll: false });
   }
 
   const scoped = useMemo(
-    () => initialCategory === "deals" ? products.filter(p => p.deal)
+    () => initialCategory === "deals" ? products.filter(p => p.deal && (!initialDeal || p.deal.code === initialDeal))
       : initialCategory ? products.filter(p => (p.category ?? "sneakers") === initialCategory) : products,
-    [products, initialCategory],
+    [products, initialCategory, initialDeal],
   );
   const isSneakerScope = !initialCategory || initialCategory === "sneakers";
   // Sneakers keep the curated brand list and US size grid; bags/accessories show what is in stock.
@@ -118,7 +122,7 @@ export default function ShopClient({
     () => sizeGrid ?? [...new Set(scoped.flatMap(p => p.sizes.map(s => s.size)))].filter(s => s !== ONE_SIZE),
     [scoped, sizeGrid],
   );
-  const categoryLabel = initialCategory === "deals" ? "Deals" : CATEGORIES.find(c => c.value === initialCategory)?.label;
+  const categoryLabel = initialCategory === "deals" ? (initialDeal && scoped[0]?.deal?.label) || "Deals" : CATEGORIES.find(c => c.value === initialCategory)?.label;
   const hasDeals = products.some(p => p.deal);
 
   const fuse = useMemo(() => new Fuse(scoped, FUSE_OPTIONS), [scoped]);

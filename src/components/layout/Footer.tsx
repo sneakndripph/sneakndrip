@@ -13,7 +13,7 @@ const FOOTER_LINKS = {
     { label: "New Arrivals", href: "/shop?filter=new" },
     { label: "Pre-Orders",   href: "/shop?filter=pre-order" },
     { label: "On Hand",      href: "/shop?filter=on-hand" },
-    { label: "Sale",         href: "/shop?filter=sale" },
+    { label: "Sale",         href: "/shop?category=deals" },
   ],
   Company: [
     { label: "Our Story",  href: "/about" },
