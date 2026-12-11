@@ -61,7 +61,11 @@ type DiscountProduct = {
   sale_price: number | null;
   sale_start: string | null;
   sale_end: string | null;
+  is_published?: boolean;
+  sizes?: { stock: number }[];
 };
+
+const isAvailable = (p: DiscountProduct) => !!p.is_published && (p.sizes ?? []).some(s => s.stock > 0);
 
 type DiscountEdit = { salePrice: string; saleStart: string; saleEnd: string };
 
@@ -526,6 +530,8 @@ export default function AdminMarketingPage() {
                     {loadingProducts ? (
                       <p className="px-3 py-2 text-admin-sm text-ink-3">Loading…</p>
                     ) : products
+                      // Only published, in-stock pairs; already-picked ones stay so they can be unticked.
+                      .filter(p => isAvailable(p) || form.product_ids.includes(p.id))
                       .filter(p => `${p.brand} ${p.name}`.toLowerCase().includes(dealSearch.toLowerCase()))
                       .map(p => {
                         const checked = form.product_ids.includes(p.id);
