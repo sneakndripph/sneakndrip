@@ -398,7 +398,9 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
             {sortedRows.map(p => (
               <tr key={p.id}
                 className="cursor-pointer even:bg-paper-2 hover:bg-admin-row-hover transition-colors duration-admin-fast"
-                onClick={() => router.push(`/admin/products/${p.id}`)}>
+                // Ctrl/Cmd-click and middle-click open the product in a new tab, like a link.
+                onClick={e => (e.ctrlKey || e.metaKey) ? window.open(`/admin/products/${p.id}`, "_blank") : router.push(`/admin/products/${p.id}`)}
+                onAuxClick={e => { if (e.button === 1) window.open(`/admin/products/${p.id}`, "_blank"); }}>
                 <td className="pl-4 pr-1 py-3" onClick={e => e.stopPropagation()}>
                   <input type="checkbox" aria-label={`Select ${p.name}`}
                     checked={selectedIds.has(p.id)}
@@ -419,7 +421,8 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                 </td>
                 <td className="px-4 py-3.5">
                   <p className="flex items-center gap-1.5 text-admin-sm font-semibold text-ink">
-                    {p.name}
+                    {/* Real link so right-click → "Open in new tab" works */}
+                    <Link href={`/admin/products/${p.id}`} onClick={e => e.stopPropagation()} className="hover:underline">{p.name}</Link>
                     <FlagBadges p={p} />
                   </p>
                   {p.colorway ? <p className="text-admin-micro text-ink-3">{String(p.colorway)}</p> : null}
@@ -492,9 +495,8 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                 onChange={() => toggleSelect(p.id)}
                 disabled={bulkBusy}
                 className="w-4 h-4 shrink-0 cursor-pointer accent-ink" />
-              <button type="button"
-                className="min-w-0 flex-1 flex items-center gap-3 pl-3 pr-4 py-3.5 text-left"
-                onClick={() => router.push(`/admin/products/${p.id}`)}>
+              <Link href={`/admin/products/${p.id}`}
+                className="min-w-0 flex-1 flex items-center gap-3 pl-3 pr-4 py-3.5 text-left">
                 <div className="w-12 h-12 rounded-md overflow-hidden bg-paper-2 border border-line shrink-0">
                   {Array.isArray(p.images) && p.images[0] ? (
                     <Image src={p.images[0]} alt="" width={48} height={48} className="w-full h-full object-cover" />
@@ -518,7 +520,7 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                 }`}>
                   {p.is_published ? "Published" : "Draft"}
                 </span>
-              </button>
+              </Link>
             </div>
           ))}
         </div>
