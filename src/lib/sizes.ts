@@ -54,12 +54,38 @@ export function getSizeGuideData(brand: string): SizeGuide {
  *   Men's   "US 9" → "9m / 42.5eu / 27cm"
  *   Women's "US 6" → "6w / 37.5eu / 23cm" (women's products are listed in women's US sizes)
  *   Unisex  "US 5" → "5m / 6.5w / 37.5eu"
- * Kids, non-US and unknown sizes stay plain.
+ * Kids get y (big kids) or c (little kids) with EU and CM; non-US and unknown sizes stay plain.
  */
+// Kids US size → [EU, CM]. "c" = little kids (10.5–13.5), "y" = big kids / grade school (1–7).
+const KIDS_ROWS: Record<string, [string, string]> = {
+  "10.5c": ["27.5", "16.5"], "11c": ["28", "17"], "11.5c": ["28.5", "17.5"], "12c": ["29.5", "18"],
+  "12.5c": ["30", "18.5"], "13c": ["31", "19"], "13.5c": ["31.5", "19.5"],
+  "1y": ["32", "20"], "1.5y": ["33", "20.5"], "2y": ["33.5", "21"], "2.5y": ["34", "21.5"], "3y": ["35", "22"],
+  "3.5y": ["35.5", "22.5"], "4y": ["36", "23"], "4.5y": ["36.5", "23.5"], "5y": ["37.5", "23.5"],
+  "5.5y": ["38", "24"], "6y": ["38.5", "24"], "6.5y": ["39", "24.5"], "7y": ["40", "25"],
+};
+const ADIDAS_KIDS_ROWS: Record<string, [string, string]> = {
+  "10.5c": ["28", "17"], "11c": ["28.5", "17.5"], "11.5c": ["29", "18"], "12c": ["30", "18.5"],
+  "12.5c": ["30.5", "19"], "13c": ["31", "19"], "13.5c": ["32", "19.5"],
+  "1y": ["33", "20"], "1.5y": ["33.5", "20.5"], "2y": ["34", "21"], "2.5y": ["35", "21"], "3y": ["35.5", "21.5"],
+  "3.5y": ["36", "22"], "4y": ["36.5", "22.5"], "4.5y": ["37", "23"], "5y": ["38", "23.5"],
+  "5.5y": ["38.5", "24"], "6y": ["39", "24"], "6.5y": ["40", "24.5"], "7y": ["40.5", "25"],
+};
+
+/** Kids label like "5y / 37.5eu / 23.5cm" or "11.5c / 29eu / 17.9cm". */
+function kidsLabel(us: number, brand: string): string {
+  // shortcut: 8+ is read as little kids (c) and 7 and under as big kids (y); toddler sizes (2c–7c) would be mislabeled — store them as "2C" etc. if ever stocked.
+  const key = `${us}${us >= 8 ? "c" : "y"}`;
+  const b = brand.toLowerCase();
+  const row = (b.includes("adidas") || b.includes("yeezy") ? ADIDAS_KIDS_ROWS : KIDS_ROWS)[key];
+  return row ? `${key} / ${row[0]}eu / ${row[1]}cm` : key;
+}
+
 export function sizeLabel(size: string, brand: string, gender?: string | null): string {
   const m = /^US (\d+(?:\.5)?)$/.exec(size);
   const g = gender?.toLowerCase();
-  if (!m || g === "kids") return size.replace("US ", "");
+  if (!m) return size.replace("US ", "");
+  if (g === "kids") return kidsLabel(Number(m[1]), brand);
   const { rows, womenOffset } = getSizeGuideData(brand);
   const us = Number(m[1]);
   const men = g === "women" ? us - womenOffset : us;
