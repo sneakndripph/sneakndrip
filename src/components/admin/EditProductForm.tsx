@@ -56,7 +56,7 @@ export default function EditProductForm({ product }: { product: Product }) {
   const [trending, setTrending] = useState(Boolean(product.is_trending ?? false));
   // Default on only for a published product that has never been announced.
   const neverNotified = !product.notified_at;
-  const [notifySubscribers, setNotifySubscribers] = useState(neverNotified && Boolean(product.is_published ?? true));
+  const [notifySubscribers, setNotifySubscribers] = useState(false); // opt-in: emails only go out when the admin turns this on
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -330,7 +330,6 @@ export default function EditProductForm({ product }: { product: Product }) {
                   return (
                     <button key={opt} type="button" onClick={() => {
                         const published = opt === "published";
-                        if (published && !isPublished && neverNotified) setNotifySubscribers(true);
                         setIsPublished(published);
                       }}
                       className={`flex-1 flex items-center gap-2 px-3 py-2.5 rounded-md border text-admin-sm font-medium capitalize transition-colors duration-admin-fast ${
