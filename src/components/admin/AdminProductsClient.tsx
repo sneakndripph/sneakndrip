@@ -74,6 +74,8 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
   const [brandOpen, setBrandOpen] = useState(false);
   const [availOpen, setAvailOpen] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  // Fixed position so the table's overflow-hidden card can't clip the menu on the last rows.
+  const [menuPos, setMenuPos] = useState<React.CSSProperties>({});
   const brandRef = useRef<HTMLDivElement>(null);
   const availRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -85,8 +87,13 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
       if (availRef.current && !availRef.current.contains(e.target as Node)) setAvailOpen(false);
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpenId(null);
     }
+    const closeMenu = () => setMenuOpenId(null); // a fixed menu would drift away from its row on scroll
     document.addEventListener("mousedown", handle);
-    return () => document.removeEventListener("mousedown", handle);
+    window.addEventListener("scroll", closeMenu, true);
+    return () => {
+      document.removeEventListener("mousedown", handle);
+      window.removeEventListener("scroll", closeMenu, true);
+    };
   }, []);
 
   const usedBrands = BRANDS.filter(b => products.some(p => p.brand === b));
@@ -441,13 +448,22 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
                     {p.is_published ? "Published" : "Draft"}
                   </span>
                 </td>
-                <td className="px-3 py-3.5 text-right relative" onClick={e => e.stopPropagation()}>
-                  <button type="button" onClick={() => setMenuOpenId(id => id === p.id ? null : p.id)}
+                <td className="px-3 py-3.5 text-right" onClick={e => e.stopPropagation()}>
+                  <button type="button" aria-label={`Actions for ${p.name}`}
+                    onClick={e => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      const right = window.innerWidth - r.right;
+                      // Open upward when there's no room below.
+                      setMenuPos(r.bottom + 180 > window.innerHeight
+                        ? { right, bottom: window.innerHeight - r.top + 4 }
+                        : { right, top: r.bottom + 4 });
+                      setMenuOpenId(id => id === p.id ? null : p.id);
+                    }}
                     className="p-1.5 rounded-md text-ink-3 hover:bg-admin-row-hover hover:text-ink transition-colors duration-admin-fast">
                     <MoreVertical className="w-4 h-4" />
                   </button>
                   {menuOpenId === p.id && (
-                    <div ref={menuRef} className="absolute right-3 top-full z-30 min-w-[180px] bg-paper border border-line rounded-md shadow-lg overflow-hidden text-left">
+                    <div ref={menuRef} style={menuPos} className="fixed z-50 min-w-[180px] bg-paper border border-line rounded-md shadow-lg overflow-hidden text-left">
                       <Link href={`/admin/products/${p.id}`} onClick={() => setMenuOpenId(null)}
                         className="w-full flex items-center gap-2 px-3 py-2.5 text-admin-sm text-ink hover:bg-admin-row-hover transition-colors duration-admin-fast">
                         <Pencil className="w-3.5 h-3.5 text-ink-3" /> Edit
