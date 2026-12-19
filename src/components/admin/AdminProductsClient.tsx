@@ -240,7 +240,6 @@ export default function AdminProductsClient({ initialProducts }: { initialProduc
     const next = !p.is_published;
     const fd = new FormData();
     fd.append("product", JSON.stringify({ is_published: next }));
-    fd.append("sizes", JSON.stringify([]));
     const res = await fetch(`/api/admin/products/${p.id}`, { method: "PATCH", body: fd });
     if (res.ok) {
       setProducts(prev => prev.map(row => row.id === p.id ? { ...row, is_published: next } : row));

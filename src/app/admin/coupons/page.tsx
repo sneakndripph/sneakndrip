@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2, Copy, ToggleLeft, ToggleRight, Tag, Percent, X, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 import { useConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -66,6 +66,10 @@ type DiscountProduct = {
 };
 
 const isAvailable = (p: DiscountProduct) => !!p.is_published && (p.sizes ?? []).some(s => s.stock > 0);
+const onSale = (p: DiscountProduct, now: number) =>
+  p.sale_price != null &&
+  (!p.sale_start || new Date(p.sale_start).getTime() <= now) &&
+  (!p.sale_end || new Date(p.sale_end).getTime() >= now);
 
 type DiscountEdit = { salePrice: string; saleStart: string; saleEnd: string };
 
@@ -104,6 +108,18 @@ export default function AdminMarketingPage() {
   const [dealSearch, setDealSearch] = useState("");
   const dealForm = isDeal(form);
 
+  const [openedAt] = useState(() => Date.now()); // fixed "now" for sale windows while the page is open
+  // A product can be in one promotion at a time: not in another live deal, not on a sale price, and in stock.
+  const eligibleIds = useMemo(() => {
+    const now = openedAt;
+    const taken = new Set(coupons
+      .filter(c => c.id !== editingId && isDeal(c) && couponStatus(c).label === "Active")
+      .flatMap(c => c.product_ids ?? []));
+    return new Set(products.filter(p => isAvailable(p) && !onSale(p, now) && !taken.has(p.id)).map(p => p.id));
+  }, [coupons, products, editingId, openedAt]);
+  // Picked products that sold out or joined another promotion are dropped on save.
+  const pickedIds = products.length ? form.product_ids.filter(id => eligibleIds.has(id)) : form.product_ids;
+
   const { confirm: confirmCouponDelete, dialog: couponDeleteDialog } = useConfirmDialog();
   const { confirm: confirmClearDiscount, dialog: clearDiscountDialog } = useConfirmDialog();
 
@@ -137,6 +153,12 @@ export default function AdminMarketingPage() {
       setError(form.type === "bundle" ? "Code and bundle price are required" : "Code and value are required");
       return;
     }
+    // An empty list means "all products", so never let pruning silently widen a deal.
+    if (dealForm && form.product_ids.length && !pickedIds.length) {
+      setError("None of the picked products are still eligible. Pick at least one.");
+      return;
+    }
+    const payload = dealForm ? { ...form, product_ids: pickedIds } : form;
     setSaving(true);
     setError("");
     try {
@@ -144,7 +166,7 @@ export default function AdminMarketingPage() {
         const res = await fetch(`/api/admin/coupons/${editingId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -158,7 +180,7 @@ export default function AdminMarketingPage() {
         const res = await fetch("/api/admin/coupons", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -263,7 +285,6 @@ export default function AdminMarketingPage() {
       sale_start: salePriceNum > 0 && discountEdit.saleStart ? discountEdit.saleStart : null,
       sale_end: salePriceNum > 0 && discountEdit.saleEnd ? discountEdit.saleEnd : null,
     }));
-    fd.append("sizes", JSON.stringify([]));
 
     try {
       const res = await fetch(`/api/admin/products/${p.id}`, { method: "PATCH", body: fd });
@@ -297,7 +318,6 @@ export default function AdminMarketingPage() {
 
     const fd = new FormData();
     fd.append("product", JSON.stringify({ name: p.name, sale_price: null, sale_start: null, sale_end: null }));
-    fd.append("sizes", JSON.stringify([]));
 
     const res = await fetch(`/api/admin/products/${p.id}`, { method: "PATCH", body: fd });
     if (res.ok) {
@@ -522,16 +542,16 @@ export default function AdminMarketingPage() {
               {dealForm && (
                 <div>
                   <label className={labelCls}>
-                    Eligible products {form.product_ids.length ? `(${form.product_ids.length} selected)` : "(all products)"}
+                    Eligible products {pickedIds.length ? `(${pickedIds.length} selected)` : "(all products)"}
                   </label>
                   <input value={dealSearch} onChange={e => setDealSearch(e.target.value)}
                     placeholder="Search products" className={inputCls} />
                   <div className="mt-2 max-h-56 overflow-y-auto border border-line rounded-md divide-y divide-line">
-                    {loadingProducts ? (
+                    {loadingProducts || loadingCoupons ? (
                       <p className="px-3 py-2 text-admin-sm text-ink-3">Loading…</p>
                     ) : products
-                      // Only published, in-stock pairs; already-picked ones stay so they can be unticked.
-                      .filter(p => isAvailable(p) || form.product_ids.includes(p.id))
+                      // Only in-stock products that are not in another deal or on a sale price.
+                      .filter(p => eligibleIds.has(p.id))
                       .filter(p => `${p.brand} ${p.name}`.toLowerCase().includes(dealSearch.toLowerCase()))
                       .map(p => {
                         const checked = form.product_ids.includes(p.id);
@@ -547,7 +567,7 @@ export default function AdminMarketingPage() {
                         );
                       })}
                   </div>
-                  {form.product_ids.length > 0 && (
+                  {pickedIds.length > 0 && (
                     <button type="button" onClick={() => setForm(f => ({ ...f, product_ids: [] }))}
                       className="mt-1.5 text-admin-micro underline text-ink-3 hover:text-ink">
                       Clear (use all products)

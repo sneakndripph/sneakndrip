@@ -31,7 +31,7 @@ export async function PATCH(
   let parsedSizesRaw: unknown;
   try {
     parsedProductRaw = JSON.parse(productRaw);
-    parsedSizesRaw = JSON.parse(sizesRaw ?? "[]");
+    parsedSizesRaw = sizesRaw === null ? null : JSON.parse(sizesRaw);
   } catch {
     return NextResponse.json({ error: "Invalid JSON in form data" }, { status: 400 });
   }
@@ -40,13 +40,15 @@ export async function PATCH(
   if (!productResult.success) {
     return NextResponse.json({ error: productResult.error.issues[0]?.message ?? "Invalid product data" }, { status: 400 });
   }
-  const sizesResult = z.array(productSizeSchema).safeParse(parsedSizesRaw);
+  // No "sizes" field (publish toggle, discount edits) leaves sizes alone; a list, even empty, is the full set.
+  const sizesResult = z.array(productSizeSchema).nullable().safeParse(parsedSizesRaw);
   if (!sizesResult.success) {
     return NextResponse.json({ error: sizesResult.error.issues[0]?.message ?? "Invalid sizes data" }, { status: 400 });
   }
   // id/created_at/updated_at/product_sizes and any other unknown keys are stripped by the schema
   const product = productResult.data;
-  const sizes = sizesResult.data;
+  const syncSizes = sizesResult.data !== null;
+  const sizes = sizesResult.data ?? [];
 
   // Read current sizes to detect restocks
   const { data: oldSizes } = await admin.from("product_sizes").select("size, stock").eq("product_id", id);
@@ -56,11 +58,19 @@ export async function PATCH(
   const { error } = await admin.from("products").update(product).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  if (sizes.length > 0) {
-    await admin.from("product_sizes").delete().eq("product_id", id);
-    await admin.from("product_sizes").insert(
-      sizes.map(s => ({ product_id: id, size: s.size, stock: s.stock }))
-    );
+  if (syncSizes) {
+    // Upsert first, then drop the sizes that were turned off, so a failure never leaves the product with no sizes.
+    if (sizes.length > 0) {
+      const { error: upsertError } = await admin.from("product_sizes").upsert(
+        sizes.map(s => ({ product_id: id, size: s.size, stock: s.stock })),
+        { onConflict: "product_id,size" },
+      );
+      if (upsertError) return NextResponse.json({ error: `Sizes not saved: ${upsertError.message}` }, { status: 500 });
+    }
+    let prune = admin.from("product_sizes").delete().eq("product_id", id);
+    if (sizes.length > 0) prune = prune.not("size", "in", `(${sizes.map(s => `"${s.size.replace(/"/g, '\\"')}"`).join(",")})`);
+    const { error: pruneError } = await prune;
+    if (pruneError) return NextResponse.json({ error: `Removed sizes not cleared: ${pruneError.message}` }, { status: 500 });
   }
 
   const productName = product.name ?? "Product";
